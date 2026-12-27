@@ -6,6 +6,24 @@
 
 > 实验项目。小米 8 SE 真机和 Android 9 模拟器已完成出画与单指反控测试。台架由 Mac 担任 USB Host 并把数据交给模拟器。实体车机直接接管 USB、解码、音响及断电恢复仍待验证。请在停车状态测试。
 
+## 看车端怎么用
+
+| 小米 CarWith · 进入显示设置 | 无线 CarPlay · 应用列表翻页 |
+| :---: | :---: |
+| [![在模拟器上打开 CarWith 设置，进入显示设置，上下滚动后返回](docs/demo/carwith-settings.gif)](docs/demo/carwith-settings.gif) | [![在模拟器上滑动 CarPlay 应用列表](docs/demo/carplay-apps.gif)](docs/demo/carplay-apps.gif) |
+
+两段均为 **Android 9 模拟器实录**。白点表示车端触点。主力手机无线连接小米 8 SE，8 SE 通过 USB 接到 Mac，Mac 把双向数据转交给模拟器。GIF 保持操作时长，抽帧至 15 fps，流畅度请看[视频层实测](docs/TESTING.md)。
+
+| 当前能力 | CarWith | CarPlay |
+| --- | --- | --- |
+| 无线接收、USB 出画 | 已验证 | 已验证 |
+| 点击、翻页、高德拖图 | 已验证 | 已验证，滑动在松手后回放 |
+| 高德连续拖图 6 秒 | 模拟器呈现 35.33 fps | 模拟器呈现 26.17 fps |
+| 媒体声音 | Mac 已收到媒体流 | 等待播放采集验证 |
+| 电源管理 | 支持前台遮黑和断电待机 | 需亮屏、前台及手动授权 |
+
+两段拖图测量独立进行，手势和画面不同。CarPlay 的独立导航播报、Siri、通话和麦克风回传还未打通。实车 USB 和扬声器表现需单独验证。
+
 ## 选择一条链路
 
 ```mermaid
