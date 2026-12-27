@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DriveLink · 车机模拟器</title>
+<style nonce="%%NONCE%%">
+:root {font:14px/1.55 system-ui,-apple-system,sans-serif;color:#e5edf6;background:#10151b;color-scheme:dark}
+* {box-sizing:border-box}
+body {margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh}
+header,footer,nav {display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header,footer {padding:14px 22px;justify-content:space-between}
+b {font-size:19px;letter-spacing:-.3px}
+em {color:#61d7c3;font-style:normal}
+button {font:inherit;font-weight:500;color:inherit;background:#202d3d;border:1px solid #344255;padding:8px 14px;border-radius:9px;cursor:pointer}
+button:hover {border-color:#61d7c3}
+button[aria-pressed=true] {color:#83f2db;background:#183632;border-color:#35786f}
+main {margin:0 18px;position:relative;display:flex;align-items:center;justify-content:center;background:#04070b;flex:auto;min-height:0;border-radius:14px;overflow:hidden}
+main:fullscreen {margin:0;background:black;border-radius:0}
+canvas {display:block;width:100%;height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas.active {cursor:crosshair}
+figure {position:absolute;max-width:88%;text-align:center;color:#8ba4bd;pointer-events:none;overflow-wrap:anywhere}
+h1 {font-size:20px;line-height:1.5;color:#d5e4f4;font-weight:550}
+footer {color:#9caec1;font-size:13px;font-variant-numeric:tabular-nums}
+span strong {font-weight:500;color:#ebf4fc}
+#signal {font-size:13px;display:flex;align-items:center;gap:7px;color:#b9cede}
+#signal::before {content:"";width:8px;height:8px;border-radius:50%;background:#e2ae58}
+#signal.on::before {background:#5cdbbd}
+#warning {color:#f5c58c;min-height:1em}
+@media (max-width:850px) {header,footer {padding:9px 12px;gap:7px} main {margin:0 8px} nav{gap:7px}button{font-size:13px;padding:5px 8px}}
+</style>
+<body>
+<header>
+<nav><b>Drive<em>Link</em></b><span id="signal">正在连接本机</span></nav>
+<nav><button id="sound" aria-pressed="false">开启声音</button><button id="control" aria-pressed="false">开启反控</button><button id="expand">全屏</button></nav>
+</header>
+<main id="stage">
+<canvas id="screen" width="1280" height="720"></canvas>
+<figure id="empty"><h1 id="notice">等待本机接收器</h1><div id="detail">视频解码后将在此显示</div></figure>
+</main>
+<footer>
+<span>画面 <strong id="resolution">—</strong></span>
+<span>绘制 <strong id="fps">—</strong></span>
+<span>接收 <strong id="speed">—</strong></span>
+<span>往返时间 <strong id="delay">—</strong></span>
+<span>音频 <strong id="audio">—</strong></span>
+<span>触控事件 <strong id="taps">—</strong></span>
+<span id="warning"></span>
+</footer>
+<script nonce="%%NONCE%%">
+'use strict';
+const el=id=>document.getElementById(id);
+const canvas=el("screen"),ctx=canvas.getContext("2d",{alpha:false});
+const notice=(text,detail="")=>{el("notice").textContent=text;el("detail").textContent=detail;el("empty").hidden=false;};
+const warn=text=>el("warning").textContent=text;
+let ws,video,activeCodec="",audio,enabled=false,muted=true;
+let frames=0,frameStart=performance.now(),live=false,sourceStamp=0,waiting=true;
+let hold=[],holdLength=0,holdKey=false,holdTime=0,holdTimeout=null;
+const lanes=new Map(),decoders=new Map();
+function reset(){
+  live=false;sourceStamp=0;activeCodec="";waiting=true;
+  clearTimeout(holdTimeout);hold=[];holdLength=0;holdKey=false;
+  try{video?.close();}catch{} video=null;
+  for(const d of decoders.values())try{d.close();}catch{}
+  decoders.clear();lanes.clear();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  el("signal").classList.remove("on");
+  for(const id of ["resolution","fps","speed","delay","audio","taps"]) el(id).textContent="—";
+  if(enabled) toggleControl(false);
+}
+function setupVideo(codec){
+  if(video && video.state==="configured" && activeCodec===codec)return;
+  if(!window.VideoDecoder){notice("浏览器未提供 WebCodecs","请用支持硬件 H.264 的新版 Chrome 打开本机地址");return;}
+  try{video?.close();}catch{}
+  video=new VideoDecoder({
+    output: f=>{
+      try{
+        if(f.displayWidth!==canvas.width||f.displayHeight!==canvas.height){
+          canvas.width=f.displayWidth;canvas.height=f.displayHeight;
+        }
+        if(!live || el("resolution").textContent!==canvas.width+" × "+canvas.height)
+          el("resolution").textContent=canvas.width+" × "+canvas.height;
+        // During decoder warm-up the first burst may exceed eight reference pictures.
+        // Drop only painting, never the compressed dependencies of the next P picture.
+        if(live && video?.decodeQueueSize>4)return;
+        ctx.drawImage(f,0,0,canvas.width,canvas.height);
+        if(el("warning").textContent==="解码积压，等待关键帧")warn("");
+        frames++;live=true;el("empty").hidden=true;
+        el("signal").classList.add("on");el("signal").textContent="正在投屏";
+      } finally{f.close();}
+    },
+    error:()=>{waiting=true;notice("画面解码重试中","等待下一关键帧");}
+  });
+  activeCodec=codec;
+  video.configure({codec,optimizeForLatency:true,hardwareAcceleration:"no-preference"});
+}
+function flush(){
+  clearTimeout(holdTimeout);
+  if(!hold.length)return;
+  const data=new Uint8Array(holdLength);let at=0;
+  for(const part of hold){data.set(part,at);at+=part.length;}
+  const key=holdKey,stamp=holdTime;
+  hold=[];holdLength=0;holdKey=false;
+  if(!video||video.state!=="configured"||(!key&&waiting))return;
+  if(video.decodeQueueSize>120){
+    waiting=true;live=false;toggleControl(false);warn("解码积压，等待关键帧");
+    notice("正在等待关键帧","如果画面停留较久，请在接收端重新开始投屏");return;
+  }
+  sourceStamp=Math.max(stamp,sourceStamp+1);
+  try{
+    video.decode(new EncodedVideoChunk({type:key?"key":"delta",timestamp:sourceStamp,data}));
+    waiting=false;
+  }catch{waiting=true;warn("视频格式不兼容，等待关键帧");}
+}
+function videoPacket(bytes,ts){
+  let codec="",key=false,first=false,slice=false;
+  for(let i=0;i+4<bytes.length;i++){
+    if(bytes[i]||bytes[i+1]||bytes[i+2]!==1)continue;
+    const off=i+3,n=bytes[off]&31;i=off;
+    if(n===7 && off+3<bytes.length)
+      codec="avc1."+Array.from(bytes.subarray(off+1,off+4)).map(n=>n.toString(16).padStart(2,"0")).join("");
+    if(n===5||n===1){slice=true;key ||= n===5;first ||= !!(bytes[off+1]&128);}
+  }
+  if(!slice)return;
+  if(first) flush();
+  if(codec)setupVideo(codec);
+  if(!hold.length)holdTime=ts;
+  hold.push(bytes);holdLength+=bytes.length;holdKey ||= key;
+  if(holdLength>5290000){hold=[];holdLength=0;holdKey=false;waiting=true;return;}
+  // Some senders use one NAL per packet. Coalesce sibling slices without a full frame of delay.
+  clearTimeout(holdTimeout);holdTimeout=setTimeout(flush,5);
+}
+function play(buffer,id){
+  if(!audio||muted||audio.state!=="running")return;
+  const t=audio.currentTime,at=Math.max(t+.012,lanes.get(id)||0);
+  if(at>t+.18)return;
+  const node=audio.createBufferSource();node.buffer=buffer;
+  node.connect(audio.destination);node.start(at);lanes.set(id,at+buffer.duration);
+}
+function playAAC(bytes,id,ts,rate,ch){
+  if(!window.AudioDecoder){warn("浏览器不支持 AAC 解码");return;}
+  let pos=0;
+  while(pos+7<=bytes.length){
+    const a=bytes.subarray(pos);
+    if(a[0]!==255||(a[1]&246)!==240)return;
+    const n=((a[3]&3)<<11)|(a[4]<<3)|(a[5]>>5),hdr=(a[1]&1)?7:9;
+    if(n<=hdr||n>a.length)return;
+    const type=(a[2]>>6)+1,index=(a[2]>>2)&15;
+    const key=[id,type,index,ch].join("/");
+    let dec=decoders.get(key);
+    if(!dec||dec.state==="closed"){
+      const owner=audio;
+      dec=new AudioDecoder({
+        output:f=>{
+          try{
+            if(audio!==owner||muted)return;
+            const b=audio.createBuffer(f.numberOfChannels,f.numberOfFrames,f.sampleRate);
+            for(let j=0;j<f.numberOfChannels;j++)f.copyTo(b.getChannelData(j),{planeIndex:j,format:'f32-planar'});
+            play(b,id);
+          }finally{f.close();}
+        },
+        error:()=>{warn("AAC 解码失败");decoders.delete(key);}
+      });
+      dec.configure({codec:"mp4a.40."+type,sampleRate:rate,numberOfChannels:ch,
+        description:new Uint8Array([(type<<3)|(index>>1),((index&1)<<7)|(ch<<3)])});
+      decoders.set(key,dec);
+    }
+    if(dec.decodeQueueSize<10)dec.decode(new EncodedAudioChunk({type:"key",timestamp:ts,data:a.subarray(hdr,n)}));
+    ts+=Math.round(1024000000/rate);pos+=n;
+  }
+}
+function audioPacket(f,id,ts,body){
+  if(body.length<=8)return;
+  const h=new DataView(body.buffer,body.byteOffset),rate=h.getUint32(0),ch=h.getUint16(4);
+  if(rate<8000||rate>192000||ch<1||ch>2||f>1)return;
+  el("audio").textContent=(f===1?"AAC":"PCM")+" · "+rate/1000+" kHz × "+ch;
+  if(muted||!audio)return;
+  if(f===1){playAAC(body.subarray(8),id,ts,rate,ch);return;}
+  const n=(body.length-8)/(ch*2);if(!Number.isInteger(n)||n>rate)return;
+  const b=audio.createBuffer(ch,n,rate);
+  for(let c=0;c<ch;c++){
+    const p=b.getChannelData(c);
+    for(let i=0;i<n;i++)p[i]=h.getInt16(8+(i*ch+c)*2,true)/32768;
+  }
+  play(b,id);
+}
+function info(s){
+  if(s.state==="waiting"||s.state==="connected"){
+    reset();
+    const msg=s.state==="waiting"?"等待桥接设备":"等待首个关键帧";
+    el("signal").textContent=msg;notice(msg,"已连接本机接收器");return;
+  }
+  if(!live&&window.VideoDecoder)el("signal").textContent="等待视频";
+  el("speed").textContent=(s.mbps||0).toFixed(2)+" Mbps";
+  el("delay").textContent=s.ping_rtt_ms?s.ping_rtt_ms.p50.toFixed(1)+" ms (P50)":"—";
+  el("taps").textContent=String(s.touches_sent||0);
+  if(s.backpressure)warn("显示端拥堵，等待下一关键帧");
+  else if(!s.packets?.[3]&&s.packets?.[4])el("audio").textContent="格式待识别";
+}
+function connect(){
+  ws=new WebSocket("ws://"+location.host+"/live?key=%%KEY%%");ws.binaryType="arraybuffer";
+  ws.onopen=()=>{warn("");notice("等待投屏","若另一窗口正在控制，请先关闭它");};
+  ws.onmessage=e=>{
+    try {
+      if(typeof e.data==="string"){info(JSON.parse(e.data));return;}
+      const v=new DataView(e.data),kind=v.getUint8(0),f=v.getUint8(1),id=v.getUint16(2),ts=Number(v.getBigUint64(8));
+      const bytes=new Uint8Array(e.data,16);
+      if(kind===2)videoPacket(bytes,ts);
+      if(kind===3)audioPacket(f,id,ts,bytes);
+    }catch(err){warn("媒体包无法解码 · "+err.name);}
+  };
+  ws.onclose=()=>{reset();el("signal").textContent="正在重连";
+    notice("本机接收器未就绪","请确认接收器已启动，且没有其他窗口正在控制");setTimeout(connect,1500);};
+}
+let pointer=null,position=[0,0];
+function point(e){
+  const r=canvas.getBoundingClientRect(),s=Math.min(r.width/canvas.width,r.height/canvas.height);
+  const w=canvas.width*s,h=canvas.height*s;
+  return [(e.clientX-r.left-(r.width-w)/2)/w,(e.clientY-r.top-(r.height-h)/2)/h];
+}
+function send(a,p){
+  if(!enabled||ws.readyState!==1)return;
+  const d=new DataView(new ArrayBuffer(12));d.setInt32(0,a);
+  for(let i=0;i<2;i++)d.setInt32(4+i*4,Math.round(1000000*Math.max(0,Math.min(1,p[i]))));
+  position=p;ws.send(d.buffer);
+}
+canvas.onpointerdown=e=>{
+  if(!enabled||!live||pointer!==null||e.button!==0)return;
+  const p=point(e);if(p.some(v=>v<0||v>1))return;
+  e.preventDefault();pointer=e.pointerId;canvas.setPointerCapture(pointer);send(0,p);
+};
+canvas.onpointermove=e=>{if(e.pointerId===pointer)send(2,point(e));};
+canvas.onpointerup=e=>{if(e.pointerId===pointer){send(1,point(e));pointer=null;}};
+function cancel(){if(pointer!==null){send(3,position);pointer=null;}}
+canvas.onlostpointercapture=canvas.onpointercancel=window.onblur=cancel;
+function toggleControl(on){
+  if(!on)cancel();
+  enabled=on;canvas.classList.toggle("active",enabled);
+  el("control").setAttribute("aria-pressed",String(enabled));el("control").textContent=enabled?"关闭反控":"开启反控";
+}
+el("control").onclick=()=>toggleControl(!enabled);
+el("sound").onclick=async()=>{
+  if(muted){
+    try{audio ||= new AudioContext({latencyHint:"interactive"});await audio.resume();muted=false;}
+    catch{warn("无法启用音频");return;}
+  }else{
+    muted=true;await audio.close();audio=null;lanes.clear();
+    for(const d of decoders.values())try{d.close();}catch{} decoders.clear();
+  }
+  el("sound").setAttribute("aria-pressed",String(!muted));el("sound").textContent=muted?"开启声音":"关闭声音";
+};
+el("expand").onclick=()=>el('stage').requestFullscreen().catch(()=>warn("此浏览器不支持全屏"));
+setInterval(()=>{
+  const t=performance.now();if(live)el("fps").textContent=(1000*frames/(t-frameStart)).toFixed(1)+" fps";
+  frames=0;frameStart=t;
+},1000);
+connect();
+</script>
+</body></html>

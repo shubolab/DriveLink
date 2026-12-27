@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DriveLink CP</string>
+    <string name="touch_label">DriveLink CP · DiPlay 车机反控</string>
+    <string name="accessibility_description">由你手动开启。连接期间检查前台窗口的所属应用和可见范围，供画面转发和 USB 车机单指反控使用。仅当 DiPlay 位于前台且通过检查时才发送点击和滑动。不会读取界面文字。系统录屏需另行授权，请勿展示敏感信息。测试结束后可在此关闭。</string>
+</resources>
