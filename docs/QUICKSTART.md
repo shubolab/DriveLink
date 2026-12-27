@@ -1,5 +1,7 @@
 # 第一次接线
 
+**简体中文** · [English](QUICKSTART.en.md)
+
 先把车停稳，准备一根能传数据的 USB 线。旧手机要支持 Android Open Accessory（AOA），车机要允许普通应用使用 USB Host。首版只针对小米 8 SE 的 USB 模式做过适配，机型限制见 [USB Host 说明](../car/USB_HOST.md)。
 
 ## 先装在哪一端

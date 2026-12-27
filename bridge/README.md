@@ -1,5 +1,7 @@
 # DriveLink Bridge · 小米 8 SE 实验版
 
+**简体中文** · [English](README.en.md)
+
 主力小米是投屏源。小米 8 SE 作为车端接收 CarWith，再将压缩帧送给有线 USB 主机。Mac 用于台架，独立的 DriveLink Car 用于 Android 9 车机验证。主力手机沿用系统 CarWith。
 
 ```text

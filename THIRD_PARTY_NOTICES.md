@@ -1,6 +1,8 @@
 # 依赖、来源与许可范围
 
-DriveLink 的旧手机桥接应用、DLB1 帧协议、USB 传输、安卓车机应用和台架工具以 [AGPL-3.0-only](LICENSE) 发布。发布者为 [shubolab](https://github.com/shubolab)。下面的软件和协议均保留各自的权利与许可。本仓库与 Release 不包含外部接收程序、ICCOA 二进制运行库、签名私钥、设备身份或实测媒体。
+**简体中文** · [English](THIRD_PARTY_NOTICES.en.md)
+
+DriveLink 的旧手机桥接应用、DLB1 帧协议、USB 传输、安卓车机应用和台架工具以 [AGPL-3.0-only](LICENSE) 发布。发布者为 [shubolab](https://github.com/shubolab)。下面的软件和协议均保留各自的权利与许可。本仓库与 Release 不包含外部接收程序、ICCOA 二进制运行库、签名私钥、设备身份或原始录屏。仓库中的两段演示动图来自模拟器实录。
 
 ## MiAuto 与 ICCOA
 

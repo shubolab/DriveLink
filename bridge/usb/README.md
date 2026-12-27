@@ -1,5 +1,7 @@
 # 8 SE 的 USB accessory 传输
 
+**简体中文** · [English](README.en.md)
+
 Mac 做 USB Host，只在本机 127.0.0.1 监听一个 TCP 客户端。手机做 USB device，运行独立的 DriveLink Bridge。这里仅传输双向字节流，视频、音频和触控的封包由上层负责。
 
 ## Android 端

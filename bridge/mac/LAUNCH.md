@@ -1,5 +1,7 @@
 # Mac 预览页与 8 SE 断线恢复
 
+**简体中文** · [English](LAUNCH.en.md)
+
 在本目录用以下命令指定本地配置。请同时更新同一目录树下的 `mac/launch.py` 和 `usb/aoa_host.py`。
 
 ```sh

@@ -1,5 +1,7 @@
 # DriveLink CP 0.1 本地试验版
 
+**简体中文** · [English](README.en.md)
+
 接收端为运行 Android 13 的小米 8 SE。实测搭配单独安装的原版 DiPlay 0.2.22。此工程仅含屏幕转发、DLB1 通道和手势转发。应用校验接收端签名，不含第三方 APK、签名私钥或设备标识。车机沿用 DriveLink Car 0.2.1。
 
 ## 构建

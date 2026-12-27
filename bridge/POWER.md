@@ -1,5 +1,7 @@
 # 8 SE 车载模式 · 0.2.2
 
+**简体中文** · [English](POWER.en.md)
+
 ## 使用条件
 
 这版针对已开机并完成 CarWith 配对的 PixelExperience Plus 13 手机。请在停车状态测试。当系统出现配件授权时，核对应用为 DriveLink Bridge，配件为 DriveLink / Bridge 1.0。计划切换到 DriveLink CP 时，请勿勾选始终打开。Mac 和车机分别需要自己的 USB Host 支持。不要把设备交给不信任的主机。

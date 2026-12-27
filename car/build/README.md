@@ -1,5 +1,7 @@
 # DriveLink Car 离线构建
 
+**简体中文** · [English](README.en.md)
+
 车端的目标设备是 Android 9（API 28）横屏车机。应用包名为 `io.shubolab.carbridge`，入口为 `.CarActivity`。仅使用 Android 系统 API 和 Java 8 语法，构建不需要 MiAuto、ICCOA SDK、第三方运行库、Gradle 或联网。
 
 在仓库根目录执行以下命令。已设置 `ANDROID_HOME` 或已指定 `BRIDGE_SDK` 时可省略第一行。

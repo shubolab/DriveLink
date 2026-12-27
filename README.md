@@ -1,8 +1,10 @@
 # DriveLink
 
+**简体中文** · [English](README.en.md)
+
 用一部闲置的安卓手机接收无线 CarWith 或 CarPlay，再用一根 USB 数据线把画面送到安卓车机。主力手机保持无线，车机负责解码、显示和触控回传，车机无需连接 Wi-Fi。
 
-**[首个公开版本](https://github.com/shubolab/DriveLink/releases/tag/v0.2.2) · [连接步骤](docs/QUICKSTART.md) · [源码构建](docs/BUILD.md) · [测试记录](docs/TESTING.md)**
+**[首个公开版本](https://github.com/shubolab/DriveLink/releases/tag/v0.2.2) · [连接步骤](docs/QUICKSTART.md) · [源码构建](docs/BUILD.md) · [测试记录](docs/TESTING.md) · [更新记录](CHANGELOG.md)**
 
 > 实验项目。小米 8 SE 真机和 Android 9 模拟器已完成出画与单指反控测试。台架由 Mac 担任 USB Host 并把数据交给模拟器。实体车机直接接管 USB、解码、音响及断电恢复仍待验证。请在停车状态测试。
 

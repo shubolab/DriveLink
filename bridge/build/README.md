@@ -1,5 +1,7 @@
 # Android 接收端的离线构建
 
+**简体中文** · [English](README.en.md)
+
 在仓库的 `bridge/` 目录运行 `bash build/build.sh`。脚本只构建本地安装包。自测只需 JDK，运行 `bash tests/test-wire.sh`，不需要 USB、手机或媒体文件。
 
 默认产物放在仓库根目录的 `bridge-local/DriveLinkBridge.apk`。保留同目录中的 `local.p12` 与 `local.password`，以后可使用相同签名覆盖测试包。勿将签名材料与本地 APK 纳入源码归档。

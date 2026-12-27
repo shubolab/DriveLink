@@ -1,5 +1,7 @@
 # 验证范围
 
+**简体中文** · [English](TESTING.en.md)
+
 ## 2026-12-27 台架
 
 无线源为主力小米或 iPhone，接收端为小米 8 SE（PixelExperience Plus 13）。手机作为 USB 配件连接 Mac，Mac 把 USB 收到的 DLB1 数据转交给运行 DriveLink Car 的 Android 9 模拟器。反控沿原路返回。

@@ -1,5 +1,7 @@
 # 从源码构建
 
+**简体中文** · [English](BUILD.en.md)
+
 在仓库根目录执行。使用 Python 3.10+、JDK 17 或 21、Android SDK Platform 34 和 Build Tools 35.0.0。构建过程在本地完成，无需 Gradle、ADB 或连接手机。请把 `BRIDGE_SDK` 改为自己的 Android SDK 路径。
 
 ```sh

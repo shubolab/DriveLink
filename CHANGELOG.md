@@ -1,5 +1,7 @@
 # 更新记录
 
+**简体中文** · [English](CHANGELOG.en.md)
+
 ## v0.2.2 · 首次公开实验版
 
 版本号沿用 DriveLink Bridge。各安装包使用各自的版本号。
